@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PoleAgent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f9fafb;--bg3:#f3f4f6;
+  --border:#e5e7eb;--border2:#d1d5db;
+  --t1:#111827;--t2:#374151;--t3:#6b7280;--t4:#9ca3af;
+  --blue:#2563eb;--blue-lt:#eff6ff;--blue-bd:#bfdbfe;
+  --red:#dc2626;--red-lt:#fef2f2;--red-bd:#fecaca;
+  --amber:#d97706;--amber-lt:#fffbeb;--amber-bd:#fde68a;
+  --green:#16a34a;--green-lt:#f0fdf4;--green-bd:#bbf7d0;
+  --r:8px;
+}
+html,body{height:100%;font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--t1);font-size:14px;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.nav{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:8px;position:sticky;top:0;z-index:100;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.nav-bar{width:4px;height:20px;background:var(--blue);border-radius:2px}
+.nav-title{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.nav-sep{color:var(--border2);font-size:20px;margin:0 2px}
+.nav-sub{font-size:13px;color:var(--t3)}
+.layout{display:flex;height:calc(100vh - 52px);overflow:hidden}
+.left{width:236px;min-width:236px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:14px 12px}
+.right{flex:1;overflow-y:auto;padding:20px 24px}
+.lbl{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--t4);margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+select{width:100%;background:#fff;border:1px solid var(--border);padding:7px 10px;font-size:13px;color:var(--t1);border-radius:var(--r);outline:none;cursor:pointer;font-family:inherit;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%239ca3af' d='M5 6L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.upload{border:2px dashed var(--border);border-radius:var(--r);background:#fff;padding:14px 10px;text-align:center;cursor:pointer;transition:.15s;margin-bottom:8px}
+.upload:hover{border-color:var(--blue-bd);background:var(--blue-lt)}
+.upload-icon{font-size:22px;margin-bottom:4px}
+.upload-txt{font-size:12px;color:var(--t3)}
+.upload-txt b{color:var(--blue);font-weight:500}
+#fileInput{display:none}
+.file-list{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.file-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);padding:4px 6px;background:#fff;border:1px solid var(--border);border-radius:5px}
+.file-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-rm{cursor:pointer;color:var(--t4);font-size:16px;line-height:1;border:none;background:none;padding:0;font-family:inherit}
+.file-rm:hover{color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:inherit;transition:.15s}
+.btn-p{background:var(--blue);color:#fff;width:100%}
+.btn-p:hover{background:#1d4ed8}
+.btn-p:disabled{opacity:.55;cursor:not-allowed}
+.btn-s{background:#fff;color:var(--t2);border:1px solid var(--border);width:auto}
+.btn-s:hover{background:var(--bg2)}
+.btn-d{background:#fff;color:var(--red);border:1px solid var(--red-bd);width:auto}
+.btn-d:hover{background:var(--red-lt)}
+.h-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:6px;cursor:pointer;border:1px solid transparent;margin-bottom:2px;transition:.1s}
+.h-item:hover{background:#fff;border-color:var(--border)}
+.h-item.active{background:var(--blue-lt);border-color:var(--blue-bd)}
+.h-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.h-name{font-size:12px;color:var(--t2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-use{font-size:11px;font-weight:600;flex-shrink:0}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--t3);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;transition:.15s}
+.tab:hover{color:var(--t1)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.mc{border-radius:var(--r);padding:14px 16px;border:1px solid}
+.mc .ml{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.mc .mv{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.mc-gr{background:var(--bg2);border-color:var(--border)}.mc-gr .ml{color:var(--t4)}.mc-gr .mv{color:var(--t1)}
+.mc-bl{background:var(--blue-lt);border-color:var(--blue-bd)}.mc-bl .ml{color:var(--blue)}.mc-bl .mv{color:var(--blue)}
+.mc-rd{background:var(--red-lt);border-color:var(--red-bd)}.mc-rd .ml{color:var(--red)}.mc-rd .mv{color:var(--red)}
+.mc-am{background:var(--amber-lt);border-color:var(--amber-bd)}.mc-am .ml{color:var(--amber)}.mc-am .mv{color:var(--amber)}
+.banner{border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-size:13px;border:1px solid;border-left-width:4px;display:flex;align-items:center;gap:8px}
+.bn-f{background:var(--red-lt);border-color:var(--red-bd);border-left-color:var(--red);color:#7f1d1d}
+.bn-p{background:var(--green-lt);border-color:var(--green-bd);border-left-color:var(--green);color:#14532d}
+.tw{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--t4);padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg2)}
+td{padding:9px 12px;border-bottom:1px solid var(--bg3);color:var(--t2);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg2)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;border:1px solid}
+.pl-p{color:var(--green);background:var(--green-lt);border-color:var(--green-bd)}
+.pl-f{color:var(--red);background:var(--red-lt);border-color:var(--red-bd)}
+.pl-a{color:var(--amber);background:var(--amber-lt);border-color:var(--amber-bd)}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bg3);font-size:13px}
+.irow:last-child{border-bottom:none}
+.irow .k{color:var(--t4)}.irow .v{color:var(--t1);font-weight:500;text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.ct{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t4);margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.fg4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.ff label{display:block;font-size:11px;font-weight:600;color:var(--t3);margin-bottom:4px}
+.ff input{width:100%;background:#fff;border:1px solid var(--border);padding:7px 10px;font-size:13px;color:var(--t1);border-radius:var(--r);outline:none;font-family:'DM Mono',monospace}
+.ff input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.fi{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--t2)}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.bars{display:flex;align-items:flex-end;gap:10px;height:160px;padding:0 4px}
+.bc{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;height:100%}
+.bc-bar{width:100%;border-radius:4px 4px 0 0;transition:.3s}
+.bc-lbl{font-size:10px;color:var(--t4);text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;padding:60px 20px;color:var(--t4)}
+.empty-i{font-size:40px;margin-bottom:12px;opacity:.35}
+.empty p{font-size:14px}
+.chat-w{display:flex;flex-direction:column;height:calc(100vh - 240px)}
+.chat-m{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.msg{display:flex;gap:10px}
+.msg.user{flex-direction:row-reverse}
+.bubble{max-width:70%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5}
+.msg.ai .bubble{background:var(--bg2);border:1px solid var(--border)}
+.msg.user .bubble{background:var(--blue);color:#fff}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.ci{display:flex;gap:8px;border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;background:#fff;margin-top:12px}
+.ci input{flex:1;border:none;outline:none;font-size:13px;font-family:inherit}
+.ci input::placeholder{color:var(--t4)}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:var(--r);font-size:13px;font-weight:500;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,.15);transition:.2s}
+.to-ok{background:var(--green);color:#fff}
+.to-er{background:var(--red);color:#fff}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--blue-bd);border-top-color:var(--blue);border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-bar"></div>
+  <span class="nav-title">PoleAgent</span>
+  <span class="nav-sep">·</span>
+  <span class="nav-sub">Steel Pole Design Assistant</span>
+</nav>
+<div class="layout">
+  <div class="left">
+    <div class="lbl">Customer</div>
+    <select id="cust"><option>SSP Default</option></select>
+    <div class="lbl">Upload XML</div>
+    <div class="upload" id="upZone">
+      <div class="upload-icon">📂</div>
+      <div class="upload-txt"><b>Browse</b> or drop XML files</div>
+    </div>
+    <input type="file" id="fileInput" accept=".xml" multiple/>
+    <div class="file-list" id="fileList"></div>
+    <button class="btn btn-p" id="procBtn">Process Files</button>
+    <hr/>
+    <div class="lbl" style="margin-top:0">Recent</div>
+    <div id="histList"><p style="font-size:12px;color:var(--t4)">No iterations yet</p></div>
+  </div>
+  <div class="right">
+    <div class="tabs">
+      <button class="tab active" data-t="db">Dashboard</button>
+      <button class="tab" data-t="rp">Report</button>
+      <button class="tab" data-t="st">Settings</button>
+      <button class="tab" data-t="ai">AI Chat</button>
+    </div>
+    <div id="pdb"></div>
+    <div id="prp" style="display:none"></div>
+    <div id="pst" style="display:none"></div>
+    <div id="pai" style="display:none"></div>
+  </div>
+</div>
+<div id="toastEl" class="toast" style="display:none"></div>
+
+<script>
+const API="https://jaineshs-mac-mini.tailaff8f9.ts.net";
+const KEY="poleagent-2026-UT-secure-key-x9mK3pQr";
+const H={"X-API-Key":KEY};
+let S={history:[],activeId:null,result:null,files:[],customer:"SSP Default",processing:false,
+  chat:[{r:"ai",t:"AI design assistant connects in Session 5. It will know your design iterations and the SSP Engineering Design Manual."}]};
+
+async function get(p){try{const r=await fetch(API+p,{headers:H});return r.ok?r.json():null}catch{return null}}
+async function postFile(f,c){const fd=new FormData();fd.append("file",f,f.name);fd.append("customer_name",c);
+  try{const r=await fetch(API+"/upload",{method:"POST",headers:H,body:fd});return r.json()}catch(e){return{error:e.message}}}
+async function putRule(k,v){try{const r=await fetch(API+"/rules",{method:"PUT",headers:{...H,"Content-Type":"application/json"},
+  body:JSON.stringify({rule_key:k,rule_value:parseFloat(v),customer:"SSP Default",updated_by:"web"})});return r.ok}catch{return false}}
+
+let tTimer;
+function toast(m,t="ok"){const e=document.getElementById("toastEl");e.className=`toast to-${t}`;e.textContent=m;
+  e.style.display="block";clearTimeout(tTimer);tTimer=setTimeout(()=>e.style.display="none",3000)}
+
+function uc(u){return u>99.5?"var(--red)":u>95?"var(--amber)":"var(--green)"}
+function mc(u){return u>99.5?"mc-rd":u>95?"mc-am":"mc-gr"}
+function pill(p,a="Pass",b="Fail"){return`<span class="pill ${p?"pl-p":"pl-f"}">${p?a:b}</span>`}
+function fmt(n){return parseInt(n).toLocaleString()}
+
+function renderFiles(){const el=document.getElementById("fileList");
+  el.innerHTML=S.files.map((f,i)=>`<div class="file-item"><span>📄</span><span class="file-name">${f.name}</span>
+  <button class="file-rm" onclick="rmFile(${i})">×</button></div>`).join("")}
+function rmFile(i){S.files.splice(i,1);renderFiles()}
+
+function renderHist(){const el=document.getElementById("histList");
+  if(!S.history.length){el.innerHTML=`<p style="font-size:12px;color:var(--t4)">No iterations yet</p>`;return}
+  el.innerHTML=S.history.slice(0,12).map(x=>{
+    const c=uc(x.max_usage),a=S.activeId===x.id?" active":"";
+    return`<div class="h-item${a}" onclick="selIter(${x.id})">
+      <div class="h-dot" style="background:${c}"></div>
+      <span class="h-name">${x.filename.replace(/\.xml$/i,"")}</span>
+      <span class="h-use" style="color:${c}">${x.max_usage}%</span></div>`}).join("")}
+
+function renderDB(){
+  const el=document.getElementById("pdb");const h=S.history;
+  if(!h.length){el.innerHTML=`<div class="empty"><div class="empty-i">📊</div><p>No iterations yet.<br>Upload an XML file to begin.</p></div>`;return}
+  const tot=h.length,pass=h.filter(x=>x.all_checks_pass).length,flag=tot-pass;
+  const avg=(h.reduce((s,x)=>s+x.max_usage,0)/tot).toFixed(2);
+  const rows=h.map(x=>`<tr><td style="color:var(--t4);font-family:'DM Mono',monospace">${x.id}</td>
+    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${x.filename}</td><td>${x.customer}</td>
+    <td>${x.pole_length}ft</td><td>${x.tip_diameter}"</td>
+    <td style="font-family:'DM Mono',monospace">${(x.taper||0).toFixed(4)}</td>
+    <td><b style="color:${uc(x.max_usage)}">${x.max_usage}%</b></td>
+    <td>${fmt(x.total_weight)} lbs</td><td>${x.bp_max_usage}%</td>
+    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">${x.controlling_case||""}</td>
+    <td>${pill(x.all_checks_pass,"Pass","Flag")}</td></tr>`).join("");
+  const ubars=h.map(x=>{const ph=Math.round((Math.min(x.max_usage,105)/105)*140);
+    const c=x.max_usage>99.5?"var(--red)":x.max_usage>95?"var(--amber)":"var(--green)";
+    return`<div class="bc"><div style="flex:1"></div><div class="bc-bar" style="height:${ph}px;background:${c}"></div>
+    <div class="bc-lbl">${x.filename.slice(0,10)}</div></div>`}).join("");
+  const wbars=h.map(x=>{const ph=Math.round((Math.min(x.total_weight/60000,1))*140);
+    return`<div class="bc"><div style="flex:1"></div><div class="bc-bar" style="height:${ph}px;background:var(--blue)"></div>
+    <div class="bc-lbl">${x.filename.slice(0,10)}</div></div>`}).join("");
+  el.innerHTML=`
+  <div class="metrics">
+    <div class="mc mc-gr"><div class="ml">Total</div><div class="mv">${tot}</div></div>
+    <div class="mc mc-bl"><div class="ml">Passing</div><div class="mv">${pass}</div></div>
+    <div class="mc mc-rd"><div class="ml">Flagged</div><div class="mv">${flag}</div></div>
+    <div class="mc ${mc(parseFloat(avg))}"><div class="ml">Avg Usage</div><div class="mv">${avg}%</div></div>
+  </div>
+  <div class="lbl">All Iterations</div>
+  <div class="tw"><table><thead><tr><th>ID</th><th>File</th><th>Customer</th><th>Length</th><th>Tip</th><th>Taper</th><th>Usage%</th><th>Weight</th><th>BP%</th><th>Controlling</th><th>Status</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>
+  ${h.length>=2?`<div class="two">
+    <div class="card"><div class="ct">Usage % by Iteration</div>
+      <div style="font-size:11px;color:var(--red);margin-bottom:6px">— 99.5% limit</div>
+      <div class="bars">${ubars}</div></div>
+    <div class="card"><div class="ct">Weight by Iteration</div>
+      <div style="font-size:11px;color:var(--red);margin-bottom:6px">— 40,000 lbs limit</div>
+      <div class="bars">${wbars}</div></div>
+  </div>`:""}`;
+}
+
+function renderRP(){
+  const el=document.getElementById("prp");const r=S.result;
+  if(!r){el.innerHTML=`<div class="empty"><div class="empty-i">📋</div><p>Select an iteration from Recent to view the report.</p></div>`;return}
+  const f=r.flags||{};const tubes=r.tubes||[];const lcs=(r.load_cases||[]).sort((a,b)=>b.max_usage-a.max_usage);
+  const fails=Object.entries(f).filter(([k,v])=>v&&k!=="all_checks_pass")
+    .map(([k])=>k.replace("flag_","").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())).join(", ");
+  const fItems=[["Shaft Usage",f.flag_usage_critical],["W/T Ratio",f.flag_wt_violation],["Slip Lap",f.flag_lap_violation],
+    ["Splice Conflict",f.flag_splice_conflict],["Taper",f.flag_taper_violation],["Section Length",f.flag_length_violation],
+    ["Total Weight",f.flag_weight_limit],["C-Weld Required",f.flag_cweld_required]];
+  const tRows=tubes.map(t=>`<tr>
+    <td style="font-weight:600;font-family:'DM Mono',monospace">${t.tube_number}</td>
+    <td style="font-family:'DM Mono',monospace">${t.thickness}"</td><td>${t.length}ft</td>
+    <td>${t.top_diameter}"</td><td>${t.bot_diameter}"</td><td>${fmt(t.weight)} lbs</td>
+    <td style="font-family:'DM Mono',monospace">${(t.wt_max_value||0).toFixed(1)}</td>
+    <td style="font-family:'DM Mono',monospace">${t.lap_length}</td><td>${t.lap_required}</td>
+    <td>${pill(t.lap_pass)}</td><td>${pill(t.splice_clear,"Clear","Conflict")}</td>
+    <td>${pill(!t.cweld_required,"No","Required")}</td></tr>`).join("");
+  const lcRows=lcs.map(l=>`<tr><td>${l.load_case_name}</td>
+    <td style="font-weight:600;color:${uc(l.max_usage)}">${l.max_usage}%</td>
+    <td>${l.height_agl}</td><td>${pill(l.usage_flag==="OK","OK","Flag")}</td></tr>`).join("");
+  el.innerHTML=`
+  <div class="metrics">
+    <div class="mc ${mc(r.max_usage)}"><div class="ml">Max Usage</div><div class="mv">${r.max_usage}%</div></div>
+    <div class="mc mc-gr"><div class="ml">Weight</div><div class="mv">${fmt(r.total_weight)} lbs</div></div>
+    <div class="mc ${mc(r.bp_max_usage)}"><div class="ml">Base Plate</div><div class="mv">${r.bp_max_usage}%</div></div>
+    <div class="mc mc-bl"><div class="ml">Tubes</div><div class="mv">${r.num_tubes}</div></div>
+  </div>
+  ${f.all_checks_pass?`<div class="banner bn-p"><span>✓</span><span><strong>All checks passed</strong> — meets all SSP requirements</span></div>`
+    :`<div class="banner bn-f"><span>⚠</span><span><strong>Checks failed:</strong> ${fails}</span></div>`}
+  <div class="two">
+    <div class="card"><div class="ct">Project Info</div>
+      ${[["Project",r.project],["Engineer",r.engineer],["Date",r.date_created],["Customer",r.customer],["File",r.filename]]
+        .map(([k,v])=>`<div class="irow"><span class="k">${k}</span><span class="v">${v||""}</span></div>`).join("")}
+    </div>
+    <div class="card"><div class="ct">Geometry</div>
+      ${[["Length",(r.pole_length||0)+" ft"],["Shape",r.shape||""],["Tip Dia",(r.tip_diameter||0)+'"'],
+         ["Base Dia",(r.base_diameter||0)+'"'],["Taper",((r.taper||0).toFixed(4))+" in/ft"]]
+        .map(([k,v])=>`<div class="irow"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}
+    </div>
+  </div>
+  <div class="lbl">Design Flags</div>
+  <div class="fg">${fItems.map(([l,v])=>`<div class="fi"><span>${l}</span>${pill(!v)}</div>`).join("")}</div>
+  ${tubes.length?`<div class="lbl">Tubes</div><div class="tw"><table>
+    <thead><tr><th>#</th><th>Thick</th><th>Length</th><th>Top Dia</th><th>Bot Dia</th><th>Weight</th><th>W/T</th><th>Lap</th><th>Lap Req</th><th>Lap OK</th><th>Splice</th><th>C-Weld</th></tr></thead>
+    <tbody>${tRows}</tbody></table></div>`:""}
+  <div class="lbl">Base Plate</div>
+  <div class="card" style="display:flex;gap:32px">
+    ${[["Diameter",(r.bp_diameter||0)+'"'],["Thickness",(r.bp_thickness||0)+'"'],["Usage",r.bp_max_usage+"%"],["Controlling",r.controlling_case||""]]
+      .map(([k,v])=>`<div><div style="font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t4);margin-bottom:4px">${k}</div>
+      <div style="font-size:16px;font-weight:600;color:${k==="Usage"&&r.bp_max_usage>99.5?"var(--red)":k==="Usage"&&r.bp_max_usage>95?"var(--amber)":"var(--t1)"}">${v}</div></div>`).join("")}
+  </div>
+  ${lcs.length?`<div class="lbl">Load Cases</div><div class="tw"><table>
+    <thead><tr><th>Load Case</th><th>Usage %</th><th>Height (ft)</th><th>Status</th></tr></thead>
+    <tbody>${lcRows}</tbody></table></div>`:""}`;
+}
+
+async function renderST(){
+  const el=document.getElementById("pst");
+  el.innerHTML=`<div style="padding:40px;text-align:center"><span class="spin"></span></div>`;
+  const data=await get("/rules?customer=SSP Default");
+  const rv={};if(data?.rules)data.rules.forEach(r=>rv[r.rule_key]=r.rule_value);
+  const g=(k,d)=>rv[k]??d;
+  const f=(label,key,step,def)=>`<div class="ff"><label>${label}</label><input type="number" step="${step}" value="${g(key,def)}" data-key="${key}"/></div>`;
+  el.innerHTML=`
+  <div class="lbl" style="margin-top:0">Usage Limits</div>
+  <div class="fg3">${f("Max Shaft Usage %","shaft_usage_max",.5,99.5)}${f("Max Deflection %","deflection_usage_max",.5,99.99)}${f("Max Base Plate %","bp_usage_max",.5,99.5)}</div>
+  <div class="lbl">Shaft Limits</div>
+  <div class="fg3">${f("W/T Maximum","wt_max",1,35)}${f("Fa Minimum (ksi)","fa_min",1,60)}${f("Tip Dia Min (in)","tip_dia_min",.5,10)}</div>
+  <div class="lbl">Taper Limits (in/ft)</div>
+  <div class="fg3">${f("Taper Maximum","taper_max",.05,.5)}${f("Taper Min — Slip","taper_min_slip",.05,.15)}${f("Taper Max — Switch","taper_max_switch",.05,.35)}</div>
+  <div class="lbl">Section Lengths (ft)</div>
+  <div class="fg4">${f('T ≤ 0.500"',"section_len_t1",1,53)}${f('T ≤ 0.750"',"section_len_t2",1,40)}${f('T ≤ 0.875"',"section_len_t3",1,17)}${f('T ≤ 1.000"',"section_len_t4",1,12)}</div>
+  <div class="lbl">Fabrication</div>
+  <div class="fg4">${f("Max Weight (lbs)","total_weight_max",1000,40000)}${f("Galv Limit (ft)","galv_limit",.5,59.5)}${f("Splice Excl. (ft)","splice_exclusion",.5,2)}${f("C-Weld Threshold (in)","cweld_thickness",.125,.5)}</div>
+  <hr/>
+  <div style="display:flex;gap:10px">
+    <button class="btn btn-p" style="width:auto" id="saveBtn">Save Changes</button>
+    <button class="btn btn-d" id="resetBtn">Reset to SSP Defaults</button>
+  </div>`;
+  document.getElementById("saveBtn").onclick=async()=>{
+    const inputs=el.querySelectorAll("input[data-key]");let errs=0;
+    for(const i of inputs){const ok=await putRule(i.dataset.key,i.value);if(!ok)errs++}
+    errs===0?toast("All rules saved ✓"):toast(`${errs} rules failed`,"er")};
+  document.getElementById("resetBtn").onclick=async()=>{
+    const r=await fetch(API+"/rules/reset",{method:"POST",headers:H});
+    if(r.ok){toast("Reset to defaults");renderST()}else toast("Reset failed","er")};
+}
+
+function renderAI(){
+  const el=document.getElementById("pai");const r=S.result;
+  const msgs=S.chat.map(m=>`<div class="msg ${m.r}">
+    <div class="av" style="background:${m.r==="ai"?"var(--blue-lt)":"var(--blue)"};color:${m.r==="ai"?"var(--blue)":"#fff"}">${m.r==="ai"?"AI":"You"}</div>
+    <div class="bubble">${m.t}</div></div>`).join("");
+  el.innerHTML=`
+  ${r?`<div class="banner bn-p" style="margin-bottom:12px"><span>📄</span><span><strong>Loaded:</strong> ${r.filename} — ${r.max_usage}% usage — ${fmt(r.total_weight)} lbs</span></div>`:""}
+  <div class="chat-w"><div class="chat-m" id="chatMsgs">${msgs}</div>
+  <div class="ci"><input id="chatIn" placeholder="Ask about this design… (connects in Session 5)" onkeydown="if(event.key==='Enter')sendChat()"/>
+  <button class="btn btn-p" style="width:auto;padding:6px 14px" onclick="sendChat()">Send</button></div></div>`;
+  const cm=el.querySelector("#chatMsgs");if(cm)cm.scrollTop=cm.scrollHeight;
+}
+
+function sendChat(){const i=document.getElementById("chatIn");if(!i?.value.trim())return;
+  const t=i.value.trim();i.value="";
+  S.chat.push({r:"user",t},{r:"ai",t:"AI connects in Session 5. Noted: "+t});renderAI()}
+
+function switchTab(t){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.t===t));
+  ["db","rp","st","ai"].forEach(id=>document.getElementById("p"+id).style.display=id===t?"block":"none");
+  if(t==="db")renderDB();if(t==="rp")renderRP();if(t==="st")renderST();if(t==="ai")renderAI();
+}
+
+async function loadHist(){const d=await get("/history");
+  if(d?.iterations){S.history=d.iterations;renderHist();renderDB()}}
+async function loadCust(){const d=await get("/customers");
+  if(d?.customers){const sel=document.getElementById("cust");sel.innerHTML=d.customers.map(c=>`<option>${c}</option>`).join("")}}
+
+async function selIter(id){const d=await get("/iteration/"+id);
+  if(d){S.result=d;S.activeId=id;renderHist();switchTab("rp")}}
+
+async function procFiles(){if(!S.files.length){toast("Select XML files first","er");return}
+  S.processing=true;const btn=document.getElementById("procBtn");
+  btn.disabled=true;btn.innerHTML=`<span class="spin"></span> Processing…`;
+  let last=null;
+  for(const f of S.files){const res=await postFile(f,S.customer);
+    if(res?.error)toast(f.name.slice(0,20)+" failed","er");
+    else{last=res;toast(f.name.slice(0,20)+" — "+(res.flags?.all_checks_pass?"Pass ✓":"Flags ⚠"))}}
+  S.files=[];S.processing=false;btn.disabled=false;btn.textContent="Process Files";
+  renderFiles();await loadHist();
+  if(last){S.result=last;S.activeId=last.id;renderHist();switchTab("rp")}}
+
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.t)));
+document.getElementById("procBtn").addEventListener("click",procFiles);
+document.getElementById("cust").addEventListener("change",e=>S.customer=e.target.value);
+const uz=document.getElementById("upZone"),fi=document.getElementById("fileInput");
+uz.addEventListener("click",()=>fi.click());
+uz.addEventListener("dragover",e=>{e.preventDefault();uz.style.borderColor="var(--blue-bd)";uz.style.background="var(--blue-lt)"});
+uz.addEventListener("dragleave",()=>{uz.style.borderColor="";uz.style.background=""});
+uz.addEventListener("drop",e=>{e.preventDefault();uz.style.borderColor="";uz.style.background="";
+  S.files=[...S.files,...Array.from(e.dataTransfer.files).filter(f=>f.name.endsWith(".xml"))];renderFiles()});
+fi.addEventListener("change",e=>{S.files=[...S.files,...Array.from(e.target.files)];renderFiles();fi.value=""});
+
+renderDB();loadHist();loadCust();
+</script>
+</body>
+</html>
